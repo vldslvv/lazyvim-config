@@ -9,6 +9,53 @@ local function windows(tab)
   end, vim.api.nvim_tabpage_list_wins(tab))
 end
 
+local function set_window_buffer(win, buf)
+  vim.api.nvim_win_call(win, function()
+    vim.cmd.buffer({ args = { tostring(buf) }, bang = true, mods = { noautocmd = true, keepalt = true } })
+  end)
+end
+
+function M.save(save_session)
+  if vim.tbl_contains(vim.opt.sessionoptions:get(), "terminal") then
+    return save_session()
+  end
+  local terminals = {}
+  local replaced = {}
+  local placeholder
+  local ok, err = pcall(function()
+    for _, tab in ipairs(vim.api.nvim_list_tabpages()) do
+      for _, win in ipairs(windows(tab)) do
+        local buf = vim.api.nvim_win_get_buf(win)
+        if vim.bo[buf].buftype == "terminal" then
+          -- Save the split as a blank pane without recording a command to rerun.
+          if terminals[buf] == nil then
+            terminals[buf] = vim.bo[buf].bufhidden
+            vim.bo[buf].bufhidden = "hide"
+          end
+          placeholder = placeholder or vim.api.nvim_create_buf(false, false)
+          set_window_buffer(win, placeholder)
+          replaced[win] = buf
+        end
+      end
+    end
+    save_session()
+  end)
+  for win, buf in pairs(replaced) do
+    if vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_buf(win) == placeholder then
+      set_window_buffer(win, buf)
+    end
+  end
+  for buf, bufhidden in pairs(terminals) do
+    vim.bo[buf].bufhidden = bufhidden
+  end
+  if placeholder then
+    vim.api.nvim_buf_delete(placeholder, { force = true })
+  end
+  if not ok then
+    error(err, 0)
+  end
+end
+
 local function snapshot()
   local state = { version = 1, active_tab = vim.fn.tabpagenr(), tabs = {}, entries = {} }
   for tab_index, tab in ipairs(vim.api.nvim_list_tabpages()) do
@@ -54,6 +101,34 @@ local function empty_window(win)
     and vim.bo[buf].buftype == ""
     and vim.api.nvim_buf_line_count(buf) == 1
     and vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == ""
+end
+
+local function saved_size(resize, win_index, vertical)
+  local command = (vertical and "vert " or "") .. win_index .. "resize"
+  return tonumber(("|" .. resize):match("|" .. command .. " (%d+)"))
+end
+
+local function restore_missing_editing_splits(state)
+  local tabs = vim.api.nvim_list_tabpages()
+  local editing_side = { left = "right", right = "left", top = "below", bottom = "above" }
+  for _, entry in ipairs(state.entries) do
+    local side = entry.kind == "neo-tree" and editing_side[entry.position]
+    local tab = tabs[entry.tab]
+    local tab_state = state.tabs[entry.tab]
+    if side and tab and tab_state and type(tab_state.resize) == "string" then
+      local wins = windows(tab)
+      -- Older saves dropped terminal splits. Recover a two-pane layout when
+      -- the saved tree is the only remaining window in the tab.
+      if
+        #wins == 1
+        and saved_size(tab_state.resize, 2, false)
+        and not saved_size(tab_state.resize, 3, false)
+        and vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(wins[1])) == entry.name
+      then
+        vim.api.nvim_open_win(vim.api.nvim_create_buf(false, false), false, { win = wins[1], split = side })
+      end
+    end
+  end
 end
 
 local function clear_placeholder_names(state)
@@ -144,6 +219,21 @@ local function restore_tree(entry, win, done)
   manager.navigate(state, entry.cwd, nil, done, false)
 end
 
+local function resize_tree(entry, win, resize)
+  local position = entry.position
+  local side = position == "left" or position == "right"
+  if not side and position ~= "top" and position ~= "bottom" then
+    return
+  end
+  -- winrestcmd stores absolute sizes. On a different screen, resizing the
+  -- editing panes can push the tree away from its saved size.
+  local size = saved_size(resize, entry.win, side)
+  if size then
+    local set_size = side and vim.api.nvim_win_set_width or vim.api.nvim_win_set_height
+    set_size(win, size)
+  end
+end
+
 local function restore(state)
   local tabs = vim.api.nvim_list_tabpages()
   local buffers = {}
@@ -175,9 +265,19 @@ local function restore(state)
         vim.o.cmdheight = cmdheight
       end
     end
-    local win = selected[state.active_tab]
+    for _, target in ipairs(targets) do
+      local entry, win = target.entry, target.win
+      if entry.kind == "neo-tree" and vim.api.nvim_win_is_valid(win) then
+        vim.api.nvim_win_call(win, function()
+          resize_tree(entry, win, state.tabs[entry.tab].resize)
+        end)
+      end
+    end
+    local tab, win = tabs[state.active_tab], selected[state.active_tab]
     if win and vim.api.nvim_win_is_valid(win) then
       vim.api.nvim_set_current_win(win)
+    elseif tab and vim.api.nvim_tabpage_is_valid(tab) then
+      vim.api.nvim_set_current_tabpage(tab)
     end
     warn_unrestored_trees()
   end
@@ -241,6 +341,18 @@ function M.setup()
       if manager then
         manager.dispose()
       end
+      -- Remove live status buffers before sourcing. Their names collide with
+      -- saved placeholders, and Neogit's cleanup can then close restored tabs.
+      for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+        if vim.bo[buf].filetype == "NeogitStatus" then
+          for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+            set_window_buffer(win, vim.api.nvim_create_buf(false, false))
+          end
+          if vim.api.nvim_buf_is_valid(buf) then
+            vim.api.nvim_buf_delete(buf, { force = true })
+          end
+        end
+      end
     end,
   })
   vim.api.nvim_create_autocmd("User", {
@@ -261,6 +373,7 @@ function M.setup()
         )
         return
       end
+      restore_missing_editing_splits(state)
       clear_placeholder_names(state)
       -- Run after Neogit's SessionLoadPost cleanup of stale status buffers.
       vim.schedule(function()

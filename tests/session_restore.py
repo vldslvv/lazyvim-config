@@ -11,7 +11,7 @@ vim.opt.rtp:prepend(vim.env.REPO)
 for _, name in ipairs({ "plenary.nvim", "nui.nvim", "neo-tree.nvim", "persistence.nvim", "noice.nvim" }) do
   vim.opt.rtp:append(vim.env.PLUGINS .. "/" .. name)
 end
-vim.o.columns = 160
+vim.o.columns = vim.env.STAGE == "restore-wide" and 197 or 160
 vim.o.lines = 48
 vim.o.equalalways = true
 vim.o.laststatus = 3
@@ -129,35 +129,81 @@ require("lazy").setup({
   performance = { rtp = { reset = false } },
   lockfile = vim.env.CASE .. "/lazy-lock.json",
 })
-local function utility_window()
+local function utility_window(filetype)
   for _, win in ipairs(vim.api.nvim_list_wins()) do
-    if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == vim.env.POSITION then
+    if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == (filetype or vim.env.POSITION) then
       return win
     end
   end
 end
+local function open_tree()
+  local opts = require("plugins.neo-tree")[1].opts(nil, {})
+  opts.enable_git_status = false
+  opts.enable_diagnostics = false
+  opts.filesystem.use_libuv_file_watcher = false
+  require("neo-tree").setup(opts)
+  require("neo-tree.command").execute({ position = "left", dir = vim.env.CASE })
+end
+local function open_neogit(kind)
+  require("neogit").setup({ integrations = { diffview = false, telescope = false } })
+  require("neogit").open({ kind = kind, cwd = vim.env.CASE })
+end
 vim.schedule(function()
   local ok, err = xpcall(function()
-    if vim.env.STAGE == "seed" then
+    local stage = vim.env.STAGE
+    if stage == "seed" then
       vim.cmd.edit(vim.env.CASE .. "/file.txt")
-    elseif vim.env.STAGE == "idle" then
+    elseif stage == "idle" then
       -- An untouched startup screen must keep the previous session.
-    elseif vim.env.STAGE == "loaded-idle" then
+    elseif stage == "loaded-idle" then
       -- Loading the session picker and cancelling must keep it too.
       require("persistence")
-    elseif vim.env.STAGE == "save" then
+    elseif stage == "save-layout" or stage == "save-layout-legacy" or stage == "save-order-legacy" then
+      vim.cmd.terminal("sleep 15")
+      if stage ~= "save-order-legacy" then
+        local terminal = vim.api.nvim_get_current_win()
+        open_tree()
+        assert(vim.wait(3000, function() return utility_window("neo-tree") ~= nil end), "tree did not open")
+        vim.api.nvim_win_set_width(utility_window("neo-tree"), 37)
+        vim.api.nvim_set_current_win(terminal)
+      end
+      open_neogit("tab")
+      assert(vim.wait(3000, function() return utility_window() ~= nil end), "Neogit did not open")
+      vim.cmd.tabfirst()
+      if stage ~= "save-layout" then
+        local persistence = require("persistence")
+        persistence.save = function()
+          vim.cmd("mksession! " .. vim.fn.fnameescape(persistence.current()))
+        end
+      end
+    elseif stage == "restore-layout" or stage == "restore-order-warm" then
+      if stage == "restore-order-warm" then
+        open_neogit("replace")
+        assert(vim.wait(3000, function() return utility_window() ~= nil end), "warm Neogit did not open")
+      end
+      require("persistence").load()
+      assert(vim.wait(3000, function() return utility_window() ~= nil end), "Neogit did not restore")
+      vim.wait(100, function() return false end)
+      local tabs = vim.api.nvim_list_tabpages()
+      assert(#tabs == 2, "restore changed the tab count")
+      assert(vim.api.nvim_win_get_tabpage(utility_window()) == tabs[2], "Neogit moved from tab 2")
+      assert(vim.api.nvim_get_current_tabpage() == tabs[1], "Neogit took focus from tab 1")
+      if stage == "restore-layout" then
+        local wins = vim.api.nvim_tabpage_list_wins(tabs[1])
+        assert(#wins == 2, "restore lost the editing split beside Neo-tree")
+        assert(vim.bo[vim.api.nvim_win_get_buf(wins[1])].filetype == "neo-tree", "Neo-tree moved from the sidebar")
+        assert(vim.api.nvim_win_get_width(wins[1]) == 37, "Neo-tree lost its saved width")
+        assert(vim.api.nvim_get_current_win() == wins[2], "restore did not focus the editing split")
+        assert(vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(wins[2])) == "", "restore restarted the terminal")
+      end
+      require("persistence").stop()
+    elseif stage == "save" then
       require("snacks").setup({ dashboard = { enabled = false } })
       require("snacks").dashboard.open({ buf = 0, win = 0, sections = { { text = "Session fixture" } } })
       if vim.env.POSITION == "neo-tree" then
-        local opts = require("plugins.neo-tree")[1].opts(nil, {})
-        opts.enable_git_status = false
-        opts.enable_diagnostics = false
-        opts.filesystem.use_libuv_file_watcher = false
-        require("neo-tree").setup(opts)
-        require("neo-tree.command").execute({ position = "left", dir = vim.env.CASE })
+        open_tree()
       else
-        require("neogit").setup({ integrations = { diffview = false, telescope = false } })
-        require("neogit").open({ kind = "replace", cwd = vim.env.CASE })
+        open_neogit("replace")
       end
       assert(vim.wait(3000, function() return utility_window() ~= nil end), "utility pane did not open")
       if vim.env.POSITION == "neo-tree" then
@@ -249,7 +295,10 @@ def main():
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[1]
     for position in ("left", "right", "top", "bottom"):
-        run_case(repo, args.plugins, position)
+        stages = ("save", "restore")
+        if position in ("left", "right"):
+            stages += ("restore-wide",)
+        run_case(repo, args.plugins, position, stages=stages)
     for pane in ("neo-tree", "NeogitStatus"):
         run_case(
             repo,
@@ -258,8 +307,17 @@ def main():
             init_source=UTILITY_INIT,
             stages=("seed", "idle", "loaded-idle", "save", "restore"),
         )
+    for stages in (
+        ("save-layout", "restore-layout"),
+        ("save-layout-legacy", "restore-layout"),
+        ("save-order-legacy", "restore-order-warm"),
+    ):
+        run_case(
+            repo, args.plugins, "NeogitStatus", init_source=UTILITY_INIT, stages=stages
+        )
     print(
-        "PASS: pane sizing, status-line placement, utility-only sessions, and unused-editor preservation"
+        "PASS: pane sizing across terminal widths, status-line placement, tab order and focus, "
+        "terminal splits, legacy and utility-only sessions, and unused-editor preservation"
     )
 
 
