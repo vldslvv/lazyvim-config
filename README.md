@@ -30,7 +30,9 @@ by absolute file path; existing breakpoint keys and commands work unchanged.
   Keep this source choice explicit when syncing upstream; the helper script is
   `scripts/sync_fork_and_rebase.sh`.
 - `lua/config/options.lua`: preferences, language flags, and layout dimensions.
-  Rust and Haskell are enabled; Go, Terraform, TypeScript, and GitLab CI support are disabled.
+  Rust, Haskell, and Helm are enabled by default. Go, Terraform, TypeScript, and
+  GitLab CI support are disabled by default. Set `vim.g.helm_enabled = false` and
+  restart Neovim to disable Helm chart support.
   Set `vim.g.terraform_enabled = true` or `vim.g.typescript_enabled = true` and
   restart Neovim to enable the corresponding language support.
   Set `vim.g.gitlab_ci_enabled = true` and restart Neovim to enable GitLab CI navigation.

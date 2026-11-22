@@ -43,6 +43,12 @@ require("lazy").setup({
     },
     { import = "lazyvim.plugins.extras.lang.markdown" },
     { import = "lazyvim.plugins.extras.lang.yaml" },
+    {
+      import = "lazyvim.plugins.extras.lang.helm",
+      enabled = function()
+        return vim.g.helm_enabled
+      end,
+    },
     { import = "lazyvim.plugins.extras.lang.json" },
     { import = "lazyvim.plugins.extras.lang.toml" },
     { import = "lazyvim.plugins.extras.lang.docker" },
