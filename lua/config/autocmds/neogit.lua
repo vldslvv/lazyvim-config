@@ -16,6 +16,18 @@ function M.setup()
     end
   end, { ["repeat"] = -1 })
 
+  vim.api.nvim_create_autocmd("User", {
+    group = vim.api.nvim_create_augroup("NeoTreeAfterCommit", { clear = true }),
+    pattern = "NeogitCommitComplete",
+    desc = "Refresh Neo-tree Git status after a Neogit commit",
+    callback = function()
+      local events = package.loaded["neo-tree.events"]
+      if events then
+        events.fire_event(events.GIT_EVENT)
+      end
+    end,
+  })
+
   vim.api.nvim_create_autocmd({ "FileType", "BufWinEnter" }, {
     group = vim.api.nvim_create_augroup("NeogitWrap", { clear = true }),
     callback = function(event)
