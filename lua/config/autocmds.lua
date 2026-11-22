@@ -1,6 +1,7 @@
 -- Loaded by LazyVim alongside its default autocmds.
 require("config.autocmds.hover").setup()
 require("config.autocmds.neogit").setup()
+require("config.autocmds.pyright").setup()
 
 -- Reload externally changed files even while Neovim is unfocused.
 vim.opt.autoread = true
