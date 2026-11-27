@@ -2,9 +2,11 @@
 -- Default options that are always set: https://github.com/LazyVim/LazyVim/blob/main/lua/lazyvim/config/options.lua
 
 -- Editor appearance
+-- Startup theme when no saved picker theme is available.
+vim.g.default_colorscheme = "catppuccin-frappe"
 vim.opt.wrap = true
--- Let the terminal background show through the colorscheme.
-vim.g.transparent_background = true
+-- Set to true to let the terminal background show through.
+vim.g.transparent_background = false
 
 -- Keep absolute line numbers on by default; <leader>uL still toggles relative numbers.
 vim.opt.relativenumber = false
