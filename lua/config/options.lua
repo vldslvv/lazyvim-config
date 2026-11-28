@@ -55,7 +55,7 @@ vim.g.lazyvim_python_ruff = "ruff"
 -- Navigation and layout
 vim.g.root_spec = { "cwd" }
 vim.g.lazyvim_picker = "telescope"
-vim.g.neotree_width = 30
+vim.g.neotree_width = 40
 
 -- Assistant opened by <leader>wa: "codex" or "cursor" (Cursor CLI).
 vim.g.ai_terminal = "codex"

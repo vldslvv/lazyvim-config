@@ -85,8 +85,41 @@ local function theme_group(name, tinted)
   return theme_groups[name] or "Other"
 end
 
+local function select_active_theme(picker)
+  local active = vim.g.colors_name or "default"
+  local index = 0
+  for _, entry in ipairs(picker.finder.results) do
+    local hidden = vim.iter(picker.file_ignore_patterns or {}):any(function(pattern)
+      return entry.value:find(pattern)
+    end)
+    if not hidden then
+      index = index + 1
+      if entry.value == active then
+        picker.default_selection_index = index
+        break
+      end
+    end
+  end
+
+  -- Telescope returns the results cursor to the top after its initial selection.
+  if picker.default_selection_index then
+    picker:register_completion_callback(function(current)
+      if current.default_selection_index then
+        current.default_selection_index = nil
+        vim.api.nvim_win_set_cursor(current.results_win, { current:get_selection_row() + 1, 0 })
+      end
+    end)
+  end
+end
+
 local function group_themes(picker)
   local entries = picker.finder.results
+  -- The theme pack can put the active theme below Telescope's default row limit.
+  if #entries > picker.max_results then
+    local rows = require("telescope.utils").repeated_table(#entries - picker.max_results, "")
+    vim.api.nvim_buf_set_lines(picker.results_bufnr, -1, -1, false, rows)
+    picker.max_results = #entries
+  end
   if not entries[1] or entries[1].theme_group then
     return
   end
@@ -109,6 +142,7 @@ local function group_themes(picker)
   picker.sorter.scoring_function = function(...)
     return score(...) == -1 and -1 or 1
   end
+  select_active_theme(picker)
 end
 
 return {
@@ -135,6 +169,7 @@ return {
         colorscheme = {
           file_ignore_patterns = { "^base16%-" },
           sorting_strategy = "ascending",
+          selection_strategy = "closest",
           attach_mappings = function(prompt_bufnr, map)
             local actions = require("telescope.actions")
             local state = require("telescope.actions.state")
