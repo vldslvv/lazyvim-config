@@ -132,6 +132,10 @@ intact. Opening Neo-tree or Neogit starts session saving even without opening a
 file; visible utility panes are saved and restored too. Existing sessions gain
 the full pane metadata when saved again.
 
+Restoring a newly saved terminal pane starts its original launch command in its
+original working directory. A plain `:terminal` starts a fresh shell with empty
+scrollback. Commands typed into the previous shell are not replayed.
+
 Run `python3 tests/session_restore.py` to check that restored Neo-tree panes keep
 their saved sizes after splitting and closing an editing window, and that the
 status line stays at the bottom in every restored tab. The check uses isolated

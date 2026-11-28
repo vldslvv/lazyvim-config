@@ -357,7 +357,7 @@ end
 
 function M.setup()
   -- Keep slots for nofile panes. Their contents are recreated by the plugins.
-  vim.opt.sessionoptions:append({ "blank", "globals" })
+  vim.opt.sessionoptions:append({ "blank", "globals", "terminal" })
   local group = vim.api.nvim_create_augroup("WorkspaceSessionRestore", { clear = true })
   local function on(event, callback)
     vim.api.nvim_create_autocmd("User", { group = group, pattern = "Persistence" .. event, callback = callback })

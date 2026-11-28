@@ -53,7 +53,6 @@ if with_dap then
   for _, name in ipairs({ "nvim-dap", "nvim-dap-ui", "nvim-nio" }) do
     vim.opt.rtp:append(vim.env.PLUGINS .. "/" .. name)
   end
-  vim.opt.sessionoptions:append("terminal")
 end
 setup_tree()
 require("local_plugins.session_restore").setup()
@@ -176,7 +175,9 @@ run(function()
     -- Loading the session picker and cancelling must keep it too.
     require("persistence")
   elseif stage == "save-layout" or stage == "save-layout-legacy" or stage == "save-order-legacy" then
-    vim.cmd.terminal("sleep 15")
+    vim.cmd.lcd(vim.fn.fnameescape(vim.env.CASE .. "/work"))
+    vim.cmd.terminal("pwd; exec sleep 15")
+    vim.cmd.lcd(vim.fn.fnameescape(vim.env.CASE))
     if stage ~= "save-order-legacy" then
       local terminal = vim.api.nvim_get_current_win()
       open_tree()
@@ -188,12 +189,13 @@ run(function()
     assert(vim.wait(3000, function() return utility_window() ~= nil end), "Neogit did not open")
     vim.cmd.tabfirst()
     if stage ~= "save-layout" then
+      vim.opt.sessionoptions:remove("terminal")
       local persistence = require("persistence")
       persistence.save = function()
         vim.cmd("mksession! " .. vim.fn.fnameescape(persistence.current()))
       end
     end
-  elseif stage == "restore-layout" or stage == "restore-order-warm" then
+  elseif stage == "restore-layout" or stage == "restore-layout-legacy" or stage == "restore-order-warm" then
     if stage == "restore-order-warm" then
       open_neogit("replace")
       assert(vim.wait(3000, function() return utility_window() ~= nil end), "warm Neogit did not open")
@@ -205,13 +207,21 @@ run(function()
     assert(#tabs == 2, "restore changed the tab count")
     assert(vim.api.nvim_win_get_tabpage(utility_window()) == tabs[2], "Neogit moved from tab 2")
     assert(vim.api.nvim_get_current_tabpage() == tabs[1], "Neogit took focus from tab 1")
-    if stage == "restore-layout" then
+    if stage ~= "restore-order-warm" then
       local wins = vim.api.nvim_tabpage_list_wins(tabs[1])
       assert(#wins == 2, "restore lost the editing split beside Neo-tree")
       assert(vim.bo[vim.api.nvim_win_get_buf(wins[1])].filetype == "neo-tree", "Neo-tree moved from the sidebar")
       assert(vim.api.nvim_win_get_width(wins[1]) == 37, "Neo-tree lost its saved width")
       assert(vim.api.nvim_get_current_win() == wins[2], "restore did not focus the editing split")
-      assert(vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(wins[2])) == "", "restore restarted the terminal")
+      local buf = vim.api.nvim_win_get_buf(wins[2])
+      if stage == "restore-layout-legacy" then
+        assert(vim.api.nvim_buf_get_name(buf) == "", "legacy session lost its empty editing pane")
+      else
+        assert(vim.bo[buf].buftype == "terminal", "restored terminal pane is empty")
+        assert(vim.wait(3000, function()
+          return vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == vim.env.CASE .. "/work"
+        end), "terminal command did not run in its original directory")
+      end
     end
     require("persistence").stop()
   elseif stage == "save" then
@@ -258,6 +268,7 @@ def run_case(repo, plugins, position, init_source=INIT, stages=("save", "restore
         init.write_text(COMMON + init_source)
         if position == "NeogitStatus":
             subprocess.run(["git", "init", "-q", str(case)], check=True)
+            (case / "work").mkdir()
         env = dict(
             os.environ,
             REPO=str(repo),
@@ -313,7 +324,7 @@ def main():
         )
     for stages in (
         ("save-layout", "restore-layout"),
-        ("save-layout-legacy", "restore-layout"),
+        ("save-layout-legacy", "restore-layout-legacy"),
         ("save-order-legacy", "restore-order-warm"),
     ):
         run_case(
