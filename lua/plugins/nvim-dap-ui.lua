@@ -43,6 +43,20 @@ return {
       local dap = require("dap")
       local dapui = require("dapui")
       dapui.setup(opts)
+      -- Terminal windows follow new output when their cursor is on the last line.
+      vim.api.nvim_create_autocmd({ "TermOpen", "BufWinEnter" }, {
+        group = vim.api.nvim_create_augroup("DapConsoleFollow", { clear = true }),
+        callback = function(event)
+          local buf = event.buf
+          if vim.bo[buf].filetype == "dapui_console" and vim.bo[buf].buftype == "terminal" then
+            vim.schedule(function()
+              for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+                vim.api.nvim_win_set_cursor(win, { vim.api.nvim_buf_line_count(buf), 0 })
+              end
+            end)
+          end
+        end,
+      })
       dap.listeners.after.event_initialized["dapui_config"] = function()
         dapui.open({ reset = true })
       end
