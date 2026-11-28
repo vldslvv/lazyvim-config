@@ -25,20 +25,7 @@ return {
         width = vim.g.neotree_width or 30,
       })
 
-      -- Inspect only loaded layout windows; tree toggles must not load DAP UI.
-      local function dapui_visible(tab)
-        if not package.loaded["dapui"] then
-          return false
-        end
-        for _, win in ipairs(vim.api.nvim_tabpage_list_wins(tab)) do
-          local ft = vim.bo[vim.api.nvim_win_get_buf(win)].filetype
-          local floating = vim.api.nvim_win_get_config(win).relative ~= ""
-          if not floating and (ft:match("^dapui_") or ft == "dap-repl") then
-            return true
-          end
-        end
-        return false
-      end
+      local dap_layout = require("local_plugins.dap_layout")
 
       -- Equalize code panes, or restore DAP dimensions after the tree settles.
       local function equalize_if_side(args)
@@ -46,12 +33,12 @@ return {
           return
         end
         local tab = vim.api.nvim_get_current_tabpage()
-        if not dapui_visible(tab) then
+        if not dap_layout.visible(tab) then
           vim.cmd("wincmd =")
           return
         end
         vim.schedule(function()
-          if vim.api.nvim_get_current_tabpage() ~= tab or not dapui_visible(tab) then
+          if vim.api.nvim_get_current_tabpage() ~= tab or not dap_layout.visible(tab) then
             return
           end
           local win = vim.api.nvim_get_current_win()

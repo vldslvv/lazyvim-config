@@ -1,4 +1,5 @@
 -- Loaded by LazyVim alongside its default autocmds.
+require("local_plugins.dap_layout").setup()
 require("config.autocmds.hover").setup()
 require("config.autocmds.neogit").setup()
 require("config.autocmds.pyright").setup()
