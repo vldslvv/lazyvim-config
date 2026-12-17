@@ -9,8 +9,10 @@ return {
     "nvim-telescope/telescope.nvim",
     dependencies = { "nvim-telescope/telescope-ui-select.nvim" },
     init = function()
-      -- Keep selection dialogs available before the first Telescope command.
+      local previous_select = vim.ui.select
       vim.ui.select = function(...)
+        -- Remove this wrapper first. If Telescope already loaded, its picker is the previous selector.
+        vim.ui.select = previous_select
         require("lazy").load({ plugins = { "telescope.nvim" } })
         return vim.ui.select(...)
       end
