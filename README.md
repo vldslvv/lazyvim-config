@@ -75,6 +75,13 @@ shell, JSON, and TOML files are supported. Native Neovim hover handles both
 automatic previews and manual `K`/`KK`. Noice provides the command-line popup
 and message UI, with its LSP hover override disabled. Snacks handles notifications.
 
+For C++, press `K` to see the signature and Doxygen documentation, then `K`
+again to scroll the popup. Press `q` to close it. Neovim launches clangd with
+its own `XDG_CONFIG_HOME`, so clangd reads this repo's `clangd/config.yaml`
+in place of `~/.config/clangd/config.yaml`. This hides expanded type aliases
+and formats documentation in hovers and completions. Project `.clangd` files
+still apply.
+
 Snacks handles text input prompts, and Telescope handles selection dialogs via
 `telescope-ui-select.nvim`. Browser Markdown previews use `live-preview.nvim`;
 `<leader>cp` toggles the server, while `:LivePreview start`, `:LivePreview close`,

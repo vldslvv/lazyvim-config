@@ -4,6 +4,18 @@ function M.setup()
   local group = vim.api.nvim_create_augroup("LspHover", { clear = true })
   local last_context
 
+  -- LazyVim enables spelling for Markdown, including native LSP previews.
+  vim.api.nvim_create_autocmd("FileType", {
+    group = group,
+    pattern = "markdown",
+    desc = "Disable spell checking in LSP documentation popups",
+    callback = function()
+      if vim.w.lsp_floating_bufnr then
+        vim.wo.spell = false
+      end
+    end,
+  })
+
   vim.api.nvim_create_autocmd({ "CursorMoved", "BufEnter", "WinEnter", "InsertEnter", "TextChanged" }, {
     group = group,
     desc = "Rearm automatic hover when the editing context changes",
