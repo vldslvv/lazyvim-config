@@ -25,14 +25,20 @@ by absolute file path; existing breakpoint keys and commands work unchanged.
 
 ### Debug a C++ test
 
-Build the debug target first and check that CTest lists the test with
-`ctest --test-dir build/Debug -N`. Neotest looks for `test_*.cpp` and
-`*_test.cpp` (also `.cc` and `.cxx`). Set a breakpoint with `F9`, put the
-cursor inside a Catch2 `TEST_CASE`, then press `<leader>td`. CodeLLDB runs
-the selected test using the executable and arguments registered with CTest.
-Rebuild after editing the source or adding tests. The shortcut skips the build.
+Configure a debug build with CTest enabled once. Save your changes, set a
+breakpoint with `F9`, put the cursor inside a Catch2 `TEST_CASE` and press
+`<leader>td` to debug or `<leader>tr` to run. Neotest recognizes `test_*.cpp`
+and `*_test.cpp` (also `.cc` and `.cxx`).
 
-For example, in `~/ccode/parallel-translation`, run `make build` and open
+These two C++ shortcuts incrementally build the test executable before
+looking up the test in CTest. The first run can reconfigure the existing
+build directory to request CMake target information. This reuses the cached
+toolchain without selecting a preset. If the file has no matching executable
+target, the default build runs. Compilation errors open Quickfix and cancel
+the launch. Unsaved C, C++ or CMake buffers in the project prompt a warning
+and remain unsaved. Other test commands and `F5` keep their usual behavior.
+
+For example, in `~/ccode/parallel-translation`, run `make build` once and open
 `tests/test_graph_order.cpp`. Set a breakpoint on the `check_order` call in
 the reverse-chain test, press `<leader>td`, then `F5` to continue. The adapter
 in `lua/local_plugins/neotest_ctest.lua` also maps the rewritten source paths

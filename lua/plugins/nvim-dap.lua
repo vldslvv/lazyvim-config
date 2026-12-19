@@ -4,7 +4,6 @@ return {
     optional = true,
     opts = function()
       require("local_plugins.dap_breakpoints").setup()
-      require("local_plugins.dap_cpp").setup()
     end,
     dependencies = {
       "mfussenegger/nvim-dap-python",

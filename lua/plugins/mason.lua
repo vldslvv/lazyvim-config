@@ -4,6 +4,7 @@ return {
     opts = {
       ensure_installed = {
         "clang-format",
+        "debugpy",
         "hlint",
         "ruff",
       },
