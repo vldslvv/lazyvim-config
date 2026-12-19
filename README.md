@@ -23,6 +23,21 @@ then restored when their files open (or when DAP first loads). Conditions, hit
 counts, and log messages are retained in `stdpath("state")/dap-breakpoints`, keyed
 by absolute file path; existing breakpoint keys and commands work unchanged.
 
+### Debug a C++ test
+
+Build the debug target first and check that CTest lists the test with
+`ctest --test-dir build/Debug -N`. Neotest looks for `test_*.cpp` and
+`*_test.cpp` (also `.cc` and `.cxx`). Set a breakpoint with `F9`, put the
+cursor inside a Catch2 `TEST_CASE`, then press `<leader>td`. CodeLLDB runs
+the selected test using the executable and arguments registered with CTest.
+Rebuild after editing the source or adding tests. The shortcut skips the build.
+
+For example, in `~/ccode/parallel-translation`, run `make build` and open
+`tests/test_graph_order.cpp`. Set a breakpoint on the `check_order` call in
+the reverse-chain test, press `<leader>td`, then `F5` to continue. The adapter
+in `lua/local_plugins/neotest_ctest.lua` also maps the rewritten source paths
+in that project's `test_integration` binary back to your home directory.
+
 ## Configuration
 
 - `lua/config/lazy.lua`: plugin imports and the `vldslvv/LazyVim` fork on
@@ -122,6 +137,7 @@ plugins in each project's `.tflint.hcl` and run `tflint --init` in that project.
 | `gpd` / `gpt` / `gpi` / `gP` | Preview definition / type / implementation / close previews |
 | `<leader>cv` | Select Python environment |
 | `<leader>cp` | Toggle browser Markdown preview |
+| `<leader>tr` / `<leader>td` | Run / debug the nearest test with Neotest |
 | `F5` / `Shift-F5` / `Ctrl-F5` | Debug continue / stop / run last |
 | `F10` / `F11` / `Shift-F11` | Step over / into / out |
 | `F9` / `Shift-F9` / `F6` | Breakpoint / conditional breakpoint / pause |

@@ -1,5 +1,12 @@
 return {
   {
+    "nvim-neotest/neotest",
+    dependencies = { "orjangj/neotest-ctest" },
+    opts = function(_, opts)
+      table.insert(opts.adapters, require("local_plugins.neotest_ctest"))
+    end,
+  },
+  {
     "neovim/nvim-lspconfig",
     opts = {
       servers = {

@@ -33,6 +33,7 @@
   "neo-tree.nvim": { "branch": "main", "commit": "0375b1b63cf86310840abe85cd55aa2a4317bba3" },
   "neogit": { "branch": "master", "commit": "d2e984a303db33cf8575201b6a96e29bf757bbcf" },
   "neotest": { "branch": "master", "commit": "27bf921498043f7ecd821d6db68d05de244bbd02" },
+  "neotest-ctest": { "branch": "master", "commit": "cb3abe936693376df8830dfb0c3706367759b142" },
   "neotest-haskell": { "branch": "main", "commit": "92ba0392c62d1a8a9db410fe1df790f0e8e6aa9a" },
   "neotest-python": { "branch": "master", "commit": "1b56ca4ba51c6014f986d6548ee629bdc95589d1" },
   "noice.nvim": { "branch": "main", "commit": "7bfd942445fb63089b59f97ca487d605e715f155" },
