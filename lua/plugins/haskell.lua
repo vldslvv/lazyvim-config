@@ -1,3 +1,6 @@
+-- Tasty's cursor controls prevent neotest-haskell from matching OK and FAIL.
+vim.env.TASTY_ANSI_TRICKS = vim.env.TASTY_ANSI_TRICKS or "false"
+
 return {
   {
     "mason-org/mason.nvim",
