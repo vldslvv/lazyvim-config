@@ -36,6 +36,7 @@
   "neotest-ctest": { "branch": "master", "commit": "cb3abe936693376df8830dfb0c3706367759b142" },
   "neotest-haskell": { "branch": "main", "commit": "92ba0392c62d1a8a9db410fe1df790f0e8e6aa9a" },
   "neotest-python": { "branch": "master", "commit": "1b56ca4ba51c6014f986d6548ee629bdc95589d1" },
+  "neotest-vitest": { "branch": "main", "commit": "b0c265743c877058068dbc40d104ea5d40e6b257" },
   "noice.nvim": { "branch": "main", "commit": "7bfd942445fb63089b59f97ca487d605e715f155" },
   "nui.nvim": { "branch": "main", "commit": "10fc361835c856ba4233ef5ea135b919bf3dce97" },
   "nvim-dap": { "branch": "master", "commit": "844fb68fb8716fb85e68e133668f4f195ac7aa5f" },

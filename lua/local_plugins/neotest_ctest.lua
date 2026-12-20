@@ -26,6 +26,14 @@ catch2.tests_query = [[
 local adapter = vim.deepcopy(ctest)
 local integration = vim.fn.expand("~/ccode/parallel-translation/build/Debug/tests/test_integration")
 
+-- CTest's .git fallback can take over Vitest's run-all shortcut.
+function adapter.root(dir)
+  if vim.uv.fs_stat(dir .. "/package.json") and not vim.uv.fs_stat(dir .. "/CMakeLists.txt") then
+    return nil
+  end
+  return ctest.root(dir)
+end
+
 function adapter.build_spec(args)
   local spec = ctest.build_spec(args)
   local launch = spec and spec.strategy

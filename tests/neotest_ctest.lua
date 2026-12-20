@@ -9,6 +9,8 @@ local nearest = require("neotest.lib").positions.nearest
 local root = vim.fn.tempname()
 local path = root .. "/test_example.cpp"
 vim.fn.mkdir(root .. "/build/Debug", "p")
+vim.fn.mkdir(root .. "/web/.git", "p")
+vim.fn.writefile({ "{}" }, root .. "/web/package.json")
 vim.fn.writefile({
   "#include <catch2/catch_test_macros.hpp>",
   'TEST_CASE_METHOD(Fixture, "first", "[tag]") {}',
@@ -24,6 +26,9 @@ vim.fn.writefile({
 
 local done, failure
 require("nio").run(function()
+  assert(not adapter.root(root .. "/web"), "CTest claimed a JavaScript package")
+  vim.fn.writefile({}, root .. "/web/CMakeLists.txt")
+  assert(adapter.root(root .. "/web") == root .. "/web", "CTest missed a mixed project")
   assert(adapter.is_test_file(path) and adapter.is_test_file("example_test.cc"))
   assert(not adapter.is_test_file("test_example.py"))
   local tree = assert(adapter.discover_positions(path))

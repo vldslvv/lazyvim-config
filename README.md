@@ -44,6 +44,12 @@ the reverse-chain test, press `<leader>td`, then `F5` to continue. The adapter
 in `lua/local_plugins/neotest_ctest.lua` also maps the rewritten source paths
 in that project's `test_integration` binary back to your home directory.
 
+### Run TypeScript tests
+
+Neotest uses the project's Vitest installation. Open a `*.test.ts` or
+`*.spec.ts` file and press `<leader>tt` to run the file or `<leader>tr` to run
+the nearest test. Use `<leader>to` to see that test's output.
+
 ## Configuration
 
 - `lua/config/lazy.lua`: plugin imports and the `vldslvv/LazyVim` fork on
@@ -51,11 +57,12 @@ in that project's `test_integration` binary back to your home directory.
   Keep this source choice explicit when syncing upstream; the helper script is
   `scripts/sync_fork_and_rebase.sh`.
 - `lua/config/options.lua`: preferences, language flags, and layout dimensions.
-  Rust, Haskell, and Helm are enabled by default. Go, Terraform, TypeScript, and
+  Rust, Haskell, Helm, and TypeScript are enabled by default. Go, Terraform, and
   GitLab CI support are disabled by default. Set `vim.g.helm_enabled = false` and
   restart Neovim to disable Helm chart support.
-  Set `vim.g.terraform_enabled = true` or `vim.g.typescript_enabled = true` and
-  restart Neovim to enable the corresponding language support.
+  Set `vim.g.typescript_enabled = false` to disable TypeScript and Vitest,
+  or `vim.g.terraform_enabled = true` to enable Terraform. Restart Neovim
+  after changing these flags.
   Set `vim.g.gitlab_ci_enabled = true` and restart Neovim to enable GitLab CI navigation.
   Set `vim.g.ai_terminal = "codex"` (default) or `"cursor"` to choose the assistant
   opened by `<leader>wa`; restart Neovim after changing it.
