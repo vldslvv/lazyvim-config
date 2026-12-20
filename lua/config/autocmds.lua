@@ -7,8 +7,10 @@ require("config.autocmds.pyright").setup()
 -- Reload externally changed files even while Neovim is unfocused.
 vim.opt.autoread = true
 vim.fn.timer_start(1000, function()
-  local mode = vim.fn.mode()
-  if mode == "n" then
+  -- Short mode reports "n" while an operator waits for a text object.
+  -- :checktime can interrupt mini.ai's getcharstr() during that wait.
+  local mode = vim.fn.mode(1)
+  if mode == "n" or mode == "nt" then
     vim.cmd("checktime")
   elseif mode == "t" then
     -- Defer checks that could prompt about unsaved edits or missing files.
