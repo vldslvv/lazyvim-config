@@ -23,23 +23,31 @@ then restored when their files open (or when DAP first loads). Conditions, hit
 counts, and log messages are retained in `stdpath("state")/dap-breakpoints`, keyed
 by absolute file path; existing breakpoint keys and commands work unchanged.
 
-### Debug a C++ test
+### Run or debug C++ tests
 
 Configure a debug build with CTest enabled once. Save your changes, set a
 breakpoint with `F9`, put the cursor inside a Catch2 `TEST_CASE` and press
 `<leader>td` to debug or `<leader>tr` to run. Neotest recognizes `test_*.cpp`
 and `*_test.cpp` (also `.cc` and `.cxx`).
 
-These two C++ shortcuts incrementally build the test executable before
-looking up the test in CTest. The first run can reconfigure the existing
-build directory to request CMake target information. This reuses the cached
-toolchain without selecting a preset. If the file has no matching executable
-target, the default build runs. Compilation errors open Quickfix and cancel
-the launch. Unsaved C, C++ or CMake buffers in the project prompt a warning
-and remain unsaved. Other test commands and `F5` keep their usual behavior.
+Every Neotest CTest launch runs an incremental CMake build before looking up
+tests. This includes file (`<leader>tt`), directory (`<leader>tT`), last
+(`<leader>tl`) and summary runs. Directory runs build the selected
+test targets together. If a test file has no matching executable target,
+the default build runs. The first run can reconfigure the existing build
+directory to request CMake target information using the cached toolchain.
+
+Compilation errors open Quickfix and cancel the launch. Unsaved C, C++ or
+CMake buffers in the project prompt a warning and remain unsaved.
+
+In C and C++ buffers, starting **Launch file** with `F5` checks the selected
+executable's target when it is inside a CMake build directory. Continuing
+an active session skips the build. `Ctrl-F5` checks the build again when
+replaying a CTest debug session. Use `<leader>tl` to rerun through Neotest
+and refresh its test markers.
 
 For example, in `~/ccode/parallel-translation`, run `make build` once and open
-`tests/test_graph_order.cpp`. Set a breakpoint on the `check_order` call in
+`tests/graph/test_graph.cpp`. Set a breakpoint on the `check_graph` call in
 the reverse-chain test, press `<leader>td`, then `F5` to continue. The adapter
 in `lua/local_plugins/neotest_ctest.lua` also maps the rewritten source paths
 in that project's `test_integration` binary back to your home directory.

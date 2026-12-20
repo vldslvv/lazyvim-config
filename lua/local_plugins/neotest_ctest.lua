@@ -41,6 +41,12 @@ function adapter.build_spec(args)
   if launch and launch.program == integration then
     launch.sourceMap = { ["/mnt/shared_linux/home_shared"] = vim.env.HOME }
   end
+  if launch and launch.program then
+    local tree = args.tree
+    launch.program = require("local_plugins.cpp_debug").on_replay(launch.program, function()
+      return require("local_plugins.cpp_test").build(tree)
+    end)
+  end
   return spec
 end
 

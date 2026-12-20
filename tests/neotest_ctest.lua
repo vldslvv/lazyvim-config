@@ -36,7 +36,7 @@ require("nio").run(function()
   local test = nearest(tree, 3)
   assert(test:data().name == "second case")
   local spec = adapter.build_spec({ tree = test, strategy = "dap" })
-  assert(spec.strategy.type == "codelldb" and spec.strategy.program == vim.v.progpath)
+  assert(spec.strategy.type == "codelldb" and spec.strategy.program() == vim.v.progpath)
   assert(vim.deep_equal(spec.strategy.args, { "second case" }))
   for code, status in pairs({ [0] = "passed", [1] = "failed" }) do
     local results = adapter.results(spec, { code = code }, test)
