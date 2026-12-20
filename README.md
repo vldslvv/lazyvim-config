@@ -37,6 +37,8 @@ test targets together. If a test file has no matching executable target,
 the default build runs. The first run can reconfigure the existing build
 directory to request CMake target information using the cached toolchain.
 
+A CMake notification shows which targets are rebuilding when Make or Ninja
+reports compilation, linking or generation. Up-to-date runs stay quiet.
 Compilation errors open Quickfix and cancel the launch. Unsaved C, C++ or
 CMake buffers in the project prompt a warning and remain unsaved.
 

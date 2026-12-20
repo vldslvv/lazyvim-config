@@ -1,6 +1,28 @@
 local nio = require("nio")
 local M = {}
 
+local function build_progress(args, done)
+  local notified = false
+  return function(line)
+    if notified or args[1] ~= "--build" or not line then
+      return
+    end
+    -- Make prints "Built target" even when up to date. Ninja uses [1/2] instead of [ 50%].
+    local action = line:match("^%[.-%]%s+(%w+)")
+    if action == "Building" or action == "Linking" or action == "Generating" then
+      notified = true
+      local targets = args[3] == "--target" and table.concat(args, ", ", 4) or "default targets"
+      vim.notify("Rebuilding " .. targets .. "…", vim.log.levels.INFO, {
+        title = "CMake",
+        timeout = 750,
+        keep = function()
+          return not done.is_set()
+        end,
+      })
+    end
+  end
+end
+
 -- Use the CMake Tools executor directly. Its top-level build command writes
 -- every modified buffer and can switch to a different build preset.
 local function cmake(root, args)
@@ -10,7 +32,7 @@ local function cmake(root, args)
   end
   local done = nio.control.future()
   local opts = { show = "only_on_error", position = "belowright", size = 10, encoding = "utf-8" }
-  quickfix.run("cmake", nil, {}, args, root, opts, done.set, function() end)
+  quickfix.run("cmake", nil, {}, args, root, opts, done.set, build_progress(args, done))
   return done.wait() == 0
 end
 

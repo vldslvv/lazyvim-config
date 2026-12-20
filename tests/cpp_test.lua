@@ -64,6 +64,15 @@ for _, plugin in ipairs(dofile("lua/plugins/cpp.lua")) do
 end
 local run = require("neotest.consumers").run(client)
 local launch = dap.configurations.cpp[1]
+local notices, notify = {}, vim.notify
+vim.notify = function(msg, level, opts)
+  if opts and opts.title == "CMake" then
+    table.insert(notices, { msg = msg, active = opts.keep(), keep = opts.keep })
+    return
+  end
+  return notify(msg, level, opts)
+end
+
 local function debug_program(config)
   local resolved
   coroutine.wrap(function()
@@ -84,6 +93,10 @@ local function test()
   run.run({ strategy = "dap" })
   assert(vim.deep_equal(launches, { { id, "dap" } }))
   assert(vim.fn.executable(dir .. "/suite") == 1)
+  assert(#notices == 1 and notices[1].msg:find("suite"), "expected one notification for the target")
+  assert(notices[1].active and not notices[1].keep(), "notification lifetime did not match build")
+  assert(debug_program(launch) == executable)
+  assert(#notices == 1, "notified for an up-to-date executable")
   local ctest = require("local_plugins.neotest_ctest")
   local test_launch = ctest.build_spec({ tree = suite:get_key(id), strategy = "dap" }).strategy
   assert(test_launch.program() == executable, "first debug launch requested a second build")
@@ -91,6 +104,7 @@ local function test()
   vim.fn.writefile({ "#error stale header" }, header)
   run.run(path)
   assert(#launches == 1, "ran a stale file after compilation failed")
+  assert(#notices == 2 and not notices[2].keep(), "failed build left a notification active")
   local qf = vim.fn.getqflist({ winid = 0, items = 0 })
   assert(qf.winid > 0 and vim.inspect(qf.items):find("stale header"), "missing Quickfix error")
   vim.cmd.cclose()
@@ -113,16 +127,21 @@ local function test()
   assert(vim.system({ dir .. "/suite" }):wait().code == 2, "run last missed a header change")
 
   vim.fn.writefile({ "#define VALUE 3" }, header)
+  local before = #notices
   run.run({ root, adapter = adapter })
+  assert(#notices == before + 1 and notices[#notices].msg:find("other"), "expected one directory build notification")
   assert(#launches == 4 and launches[4][1] == root)
   assert(vim.fn.executable(dir .. "/other") == 1, "suite missed a test target")
   assert(vim.system({ dir .. "/suite" }):wait().code == 3, "suite missed a header change")
 
   vim.fn.writefile({ "#define VALUE 4" }, header)
+  before = #notices
   assert(debug_program(launch) == executable)
+  assert(#notices == before + 1, "standalone DAP missed build notification")
   assert(vim.system({ dir .. "/suite" }):wait().code == 4, "standalone DAP missed a header change")
   vim.fn.writefile({ "#define VALUE 5" }, header)
   assert(debug_program(test_launch) == executable)
+  assert(#notices == before + 2, "DAP replay missed build notification")
   assert(vim.system({ dir .. "/suite" }):wait().code == 5, "DAP replay missed a header change")
 
   vim.cmd.edit(header)
@@ -134,6 +153,7 @@ local function test()
   run.run({ id, adapter = adapter, strategy = "dap" })
   run.run(path)
   run.run(root)
+  assert(#notices == before + 2, "notified for a cancelled build")
   assert(vim.bo.modified and #launches == 4, "unsaved changes were ignored or written")
   run.run({ path, adapter = "neotest-python:" .. root })
   assert(#launches == 5, "intercepted another adapter")
