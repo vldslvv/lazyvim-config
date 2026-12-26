@@ -1,5 +1,23 @@
 return {
   {
+    "neovim/nvim-lspconfig",
+    opts = {
+      servers = {
+        ["*"] = {
+          keys = {
+            {
+              "K",
+              function()
+                vim.lsp.buf.hover({ border = "rounded" })
+              end,
+              desc = "Hover",
+            },
+          },
+        },
+      },
+    },
+  },
+  {
     "folke/noice.nvim",
     -- Keep the command-line popup while native hover handles documentation.
     opts = { lsp = { hover = { enabled = false } } },

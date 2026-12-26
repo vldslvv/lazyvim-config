@@ -1,4 +1,6 @@
 Hover:
-  ShowAKA: false
+  ShowAKA: true
+InlayHints:
+  TypeNameLimit: 0
 Documentation:
   CommentFormat: Doxygen
