@@ -8,7 +8,11 @@ return {
             {
               "K",
               function()
-                vim.lsp.buf.hover({ border = "rounded" })
+                local opts = { border = "rounded" }
+                if vim.bo.filetype == "cpp" and vim.g.cpp_smart_hover then
+                  return require("local_plugins.cpp_hover").hover(opts)
+                end
+                vim.lsp.buf.hover(opts)
               end,
               desc = "Hover",
             },

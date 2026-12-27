@@ -37,6 +37,8 @@ vim.g.python_indent = {
 -- Completion and hover
 -- Set true for automatic LSP hover on CursorHold; manual K works either way.
 vim.g.autohover_enabled = false
+-- Set false to use the standard rounded K popup for C++ too.
+vim.g.cpp_smart_hover = true
 -- Initial automatic completion popup state; toggle at runtime with <leader>u.
 vim.g.blink_enable_auto_completion = true
 

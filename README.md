@@ -109,8 +109,8 @@ Automatic LSP hover is disabled by default. Set `vim.g.autohover_enabled = true`
 in `lua/config/options.lua` to enable it. It uses the existing idle delay and
 shows documentation without taking focus, only in normal editing buffers with
 a hover-capable LSP client. Special buffers and floating windows are skipped;
-shell, JSON, and TOML files are supported. Native Neovim hover handles both
-automatic previews and manual `K`/`KK`. Noice provides the command-line popup
+shell, JSON, and TOML files are supported. Neovim's native floating preview
+displays the documentation. Noice provides the command-line popup
 and message UI, with its LSP hover override disabled. Snacks handles notifications.
 
 For C++, press `K` to see the signature and Doxygen documentation, then `K`
@@ -119,6 +119,13 @@ its own `XDG_CONFIG_HOME`, so clangd reads this repo's `clangd/config.yaml`
 in place of `~/.config/clangd/config.yaml`. Hovers show the underlying types
 of aliases, and inlay hints have no type name length limit. Clangd formats
 Doxygen comments in hovers and completions. Project `.clangd` files still apply.
+
+When clangd reports `auto` for a C++ variable, manual `K` also checks the
+`auto` keyword at its declaration in the current file and cached inlay hints.
+If neither helps, the original documentation stays intact. Run
+`:lua vim.g.cpp_smart_hover = false` to switch back to standard hover for
+the session, or set the same option in `lua/config/options.lua` at startup.
+Automatic previews and other languages are unaffected.
 
 Snacks handles text input prompts, and Telescope handles selection dialogs via
 `telescope-ui-select.nvim`. Browser Markdown previews use `live-preview.nvim`;
