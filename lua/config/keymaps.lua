@@ -9,6 +9,13 @@ vim.keymap.set("t", vim.g.escape_combo, "<C-\\><C-n>", { noremap = true, silent 
 -- Ignore indentation by pressing Alt+Enter
 vim.keymap.set("i", "<a-cr>", "<cr><C-u>")
 
+-- Prevent function keys from inserting text in Insert mode.
+for _, modifier in ipairs({ "", "S-", "C-", "A-" }) do
+  for key = 1, 12 do
+    vim.keymap.set("i", ("<%sF%d>"):format(modifier, key), "<Nop>")
+  end
+end
+
 -- Open and label terminals in the current editing window.
 local function open_workspace_terminal(cmd, label)
   if cmd and cmd ~= "" then
